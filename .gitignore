@@ -1,0 +1,26 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Mac
+.DS_Store
+
+# Temporary files
+*.tmp
+*.bak
+dump/
+
+# Heavy Machine Learning Models
+*.pkl
+*.h5
+model/dataset/

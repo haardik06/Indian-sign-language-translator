@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISL Translator — Indian Sign Language to Text & Speech</title>
+  <meta name="description" content="Real-time Indian Sign Language (ISL) to text and speech translator powered by AI and computer vision." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ── Animated background ── -->
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- ── Header ── -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 4C9.37 4 4 9.37 4 16s5.37 12 12 12 12-5.37 12-12S22.63 4 16 4z" fill="url(#lg1)"/>
+        <path d="M12 14v-3a1.5 1.5 0 013 0v3m0 0v-4a1.5 1.5 0 013 0v4m0 0v-3a1.5 1.5 0 013 0v5a6 6 0 01-12 0v-2a1.5 1.5 0 013 0" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="lg1" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <div>
+      <h1 class="logo-title">ISL Translator</h1>
+      <p class="logo-sub">Indian Sign Language · AI Powered · v2.0</p>
+    </div>
+  </div>
+  <div class="header-badges">
+    <select id="lang-select" class="badge badge-cam" style="cursor:pointer; background:rgba(255,255,255,0.1); border:1px solid var(--border); color:var(--text); outline:none;" onchange="handleLangChange()">
+      <option value="en">🇬🇧 English</option>
+      <option value="hi">🇮🇳 Hindi</option>
+      <option value="ta">🇮🇳 Tamil</option>
+      <option value="te">🇮🇳 Telugu</option>
+      <option value="mr">🇮🇳 Marathi</option>
+    </select>
+    <button class="badge badge-cam" id="btn-contrast" onclick="document.body.classList.toggle('high-contrast')" title="Toggle High Contrast" style="cursor:pointer;">🌓 HC</button>
+    <span class="badge" id="badge-model">⚡ Model Ready</span>
+    <span class="badge badge-conn" id="badge-conn">🔄 Connecting…</span>
+    <span class="badge badge-cam" id="badge-cam">📷 Camera Off</span>
+  </div>
+</header>
+
+<!-- ── Main Layout ── -->
+<main class="main">
+
+  <!-- LEFT: Camera Panel -->
+  <section class="panel camera-panel">
+    <div class="panel-header">
+      <span class="panel-title">📹 Live Camera</span>
+      <button class="btn-toggle" id="btn-camera" onclick="toggleCamera()">Start Camera</button>
+    </div>
+
+    <div class="camera-wrapper" id="camera-wrapper">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="camera-overlay" id="camera-overlay">
+        <div class="camera-icon">📷</div>
+        <p>Click <strong>Start Camera</strong> to begin</p>
+        <p class="cam-hint">Make sure to allow camera permission</p>
+      </div>
+      <div class="detection-badge" id="detection-badge">
+        <span class="dot" id="detect-dot"></span>
+        <span id="detect-text">No hand detected</span>
+      </div>
+    </div>
+
+    <!-- Confidence Threshold Control -->
+    <div class="threshold-row">
+      <div class="threshold-label-row">
+        <span class="conf-label">Min. Confidence Threshold</span>
+        <span class="conf-value" id="threshold-label">65%</span>
+      </div>
+      <input type="range" id="conf-threshold" class="threshold-slider"
+             min="0.40" max="0.95" step="0.01" value="0.65" />
+    </div>
+
+    <!-- Tips -->
+    <div class="tips">
+      <div class="tip"><span class="tip-icon">✋</span> Hold gesture for ~1.5s to confirm letter</div>
+      <div class="tip"><span class="tip-icon">🖐</span> Open palm = Space between words</div>
+      <div class="tip"><span class="tip-icon">✊</span> Closed fist = Delete last letter</div>
+    </div>
+  </section>
+
+  <!-- RIGHT: Stacked Panels -->
+  <section class="right-panels">
+
+    <!-- Current Prediction Card -->
+    <div class="panel predict-panel">
+      <div class="panel-header">
+        <span class="panel-title">🔍 Live Prediction</span>
+        <span class="fps-badge" id="fps-badge">0 FPS</span>
+      </div>
+
+      <div class="letter-display">
+        <div class="letter-box" id="letter-box">
+          <span class="letter-char" id="letter-char">—</span>
+        </div>
+        <div class="letter-meta">
+          <div class="confidence-wrap">
+            <span class="conf-label">Confidence</span>
+            <span class="conf-value" id="conf-value">0%</span>
+          </div>
+          <div class="conf-bar-track">
+            <div class="conf-bar-fill" id="conf-bar"></div>
+          </div>
+          <div class="hold-wrap">
+            <span class="conf-label">Hold Progress</span>
+            <span class="conf-value" id="hold-pct">0%</span>
+          </div>
+          <div class="conf-bar-track">
+            <div class="hold-bar-fill" id="hold-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 3 alternatives -->
+      <div class="top3-row" id="top3-row">
+        <div class="top3-item" id="alt-0"><span class="alt-letter">—</span><span class="alt-conf">0%</span></div>
+        <div class="top3-item" id="alt-1"><span class="alt-letter">—</span><span class="alt-conf">0%</span></div>
+        <div class="top3-item" id="alt-2"><span class="alt-letter">—</span><span class="alt-conf">0%</span></div>
+      </div>
+    </div>
+
+    <!-- Sentence Builder Card -->
+    <div class="panel sentence-panel">
+      <div class="panel-header">
+        <span class="panel-title">📝 Sentence Builder</span>
+        <div class="action-btns">
+          <button class="btn-action" id="btn-speak" onclick="speakSentence()" title="Speak (Enter)">🔊</button>
+          <button class="btn-action" onclick="copyToClipboard()" title="Copy (C)">📋</button>
+          <button class="btn-action" onclick="exportSession()" title="Export (S)">💾</button>
+          <button class="btn-action" onclick="clearAll()" title="Clear (Esc)">🗑</button>
+        </div>
+      </div>
+
+      <!-- Current word being typed -->
+      <div class="current-word-wrap">
+        <label class="field-label">Current Word</label>
+        <div class="word-suggestions-row" id="word-suggestions" style="display:none; gap:.4rem; margin-bottom:.5rem;"></div>
+        <div class="current-word" id="current-word">_</div>
+      </div>
+
+      <!-- Full sentence -->
+      <div class="sentence-wrap">
+        <label class="field-label">Sentence (English)</label>
+        <div class="sentence-box" id="sentence-box" aria-live="polite"></div>
+      </div>
+
+      <div class="sentence-wrap" id="trans-wrap" style="display:none;">
+        <label class="field-label" id="trans-label">Translated</label>
+        <div class="sentence-box" id="trans-box" aria-live="polite" style="color:var(--cyan); font-weight: 500;"></div>
+      </div>
+
+      <!-- Manual input / quick actions -->
+      <div class="manual-row">
+        <button class="btn-mini" onclick="manualSpace()" title="Space">⎵</button>
+        <button class="btn-mini" onclick="manualBackspace()" title="Delete">⌫</button>
+        <button class="btn-mini btn-speak-mini" onclick="speakSentence()" title="Speak">🔊</button>
+        <button class="btn-mini btn-copy-mini" onclick="copyToClipboard()" title="Copy">📋</button>
+        <button class="btn-mini btn-clear-mini" onclick="clearAll()" title="Clear">✕</button>
+      </div>
+      
+      <!-- LSTM Sequence Recorder -->
+      <details style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: .75rem;">
+        <summary style="font-size: .8rem; font-weight: 600; color: var(--indigo); cursor: pointer; margin-bottom: .75rem; user-select:none;">🤖 Advanced Training Mode</summary>
+        <div class="manual-row">
+          <input type="text" id="record-label" placeholder="Dynamic Label (e.g. HELLO)" class="btn-mini" style="background:rgba(0,0,0,0.3); border:1px solid var(--border); width: 180px; color:var(--text);" />
+          <button class="btn-mini" id="btn-record" onclick="toggleRecording()" style="color:var(--red); border-color:rgba(239,68,68,0.5);">🔴 Rec Sequence</button>
+        </div>
+      </details>
+    </div>
+
+  </section>
+</main>
+
+<!-- Drawers & FABs -->
+<div class="fab-container">
+  <button class="fab" onclick="window.openDrawer('history-drawer')" title="Session History">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="fab" onclick="window.openDrawer('ref-drawer')" title="Alphabet Reference">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16V12m-7 6h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</div>
+
+<div class="drawer-overlay" id="drawer-overlay" onclick="window.closeAllDrawers()"></div>
+
+<div class="drawer" id="history-drawer">
+  <div class="drawer-header">
+    <span class="drawer-title">📜 Session History <span class="badge" id="history-count">0</span></span>
+    <button class="btn-close-drawer" onclick="window.closeAllDrawers()">×</button>
+  </div>
+  <button class="btn-mini btn-clear-mini" onclick="clearHistory()" style="align-self: flex-start;">Clear Log</button>
+  <div class="history-list" id="history-list">
+    <div class="history-empty">No events yet — start signing!</div>
+  </div>
+</div>
+
+<div class="drawer" id="ref-drawer">
+  <div class="drawer-header">
+    <span class="drawer-title">🗂 Alphabet & Shortcuts</span>
+    <button class="btn-close-drawer" onclick="window.closeAllDrawers()">×</button>
+  </div>
+  <div class="alphabet-grid" id="alphabet-grid"></div>
+  <div class="shortcuts-panel" style="margin-top:2rem;">
+    <div class="drawer-header" style="border:none; padding:0; margin-bottom:.5rem;">
+      <span class="panel-title" style="color:var(--cyan)">⌨️ Shortcuts</span>
+    </div>
+    <div id="shortcut-hints" class="shortcut-list"></div>
+  </div>
+</div>
+
+
+
+<!-- ── Toast notification ── -->
+<div class="toast" id="toast"></div>
+
+<!-- ── Scripts ── -->
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<script>
+  window.MEDIAPIPE_HANDS_LOADED = false;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"
+        crossorigin="anonymous"
+        onload="window.MEDIAPIPE_HANDS_LOADED=true"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"
+        crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
